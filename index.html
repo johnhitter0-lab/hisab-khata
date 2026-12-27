@@ -2,75 +2,185 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ব্যবসার হিসাব খাতা</title>
+<meta name="claude:search" content="A business accounting dashboard in Bangla. Enter monthly income and expenses to see profit, yearly totals and bar charts. A simple ledger-style bookkeeping tool.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark}
-body{font:16px/1.5 sans-serif;max-width:720px;margin:auto;padding:16px}
-input,select,button{font:inherit;padding:7px;margin:3px}
-table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #8886;padding:6px}
-.bar{display:inline-block;height:10px;background:#0f7b6c}.bar.out{background:#c2415b}
-[hidden]{display:none}
+:root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#14302b;--line:#c9d8d3;--in:#0f7b6c;--out:#c2415b;--mute:#566f69}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1c1a;--card:#172825;--ink:#e5f0ed;--line:#2e4540;--in:#3cc2ac;--out:#f0809a;--mute:#9ab5ae}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1c1a;--card:#172825;--ink:#e5f0ed;--line:#2e4540;--in:#3cc2ac;--out:#f0809a;--mute:#9ab5ae}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hind Siliguri",sans-serif}
+main{max-width:860px;margin:auto;padding:20px 14px}
+h1{margin:0;font-size:1.8rem}h2{font-size:1.1rem;margin:28px 0 8px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
+input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:16px;background:var(--card);border-top:3px double var(--ink);border-bottom:3px double var(--ink)}
+.sum div{padding:12px}.sum b{display:block;font-size:1.6rem}
+.box{background:var(--card);padding:10px;overflow-x:auto}
+svg{width:100%;min-width:520px;display:block}svg text{fill:var(--mute);font-size:12px}
+table{width:100%;border-collapse:collapse;min-width:440px}
+th,td{border-bottom:1px solid var(--line);padding:6px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+td input{width:100%;min-width:90px;text-align:right}
+.in{color:var(--in)}.out{color:var(--out)}
+small{color:var(--mute)}
+form{display:flex;flex-wrap:wrap;gap:8px;background:var(--card);padding:10px}
+form input,form select{flex:1 1 120px;min-width:0}
+button{font:inherit;cursor:pointer;background:var(--ink);color:var(--bg);border:0;border-radius:4px;padding:5px 12px}
+.list button{background:none;color:var(--ink);border:1px solid var(--line);margin-left:4px}
+.hb{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;margin:4px 0}
+.hb i{display:block;height:14px;background:var(--out)}.hb i.r{background:var(--in)}
+textarea{font:inherit;flex:1 1 100%;background:var(--card);color:var(--ink)}button:disabled{opacity:.5}
+[hidden]{display:none!important}nav{display:flex;flex-wrap:wrap;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0}nav button{background:var(--card);color:var(--ink);border:1px solid var(--line)}nav [aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
-<h1>ব্যবসার হিসাব খাতা</h1>
-<p id="msg" role="status"></p>
-<form id="auth" hidden>
-<input type="email" id="email" placeholder="ইমেইল" required autocomplete="email">
-<input type="password" id="pass" placeholder="পাসওয়ার্ড (অন্তত ৬ অক্ষর)" required minlength="6">
-<button value="in">সাইন ইন</button><button value="up">নতুন অ্যাকাউন্ট</button>
-<button type="button" id="forgot">পাসওয়ার্ড ভুলে গেছি</button>
-</form>
+<p id="msg" role="status" style="text-align:center"></p>
+<form id="auth" hidden><input type="email" id="email" placeholder="ইমেইল" required><input type="password" id="pass" placeholder="পাসওয়ার্ড (অন্তত ৬ অক্ষর)" required minlength="6"><button value="in">সাইন ইন</button><button value="up">নতুন অ্যাকাউন্ট</button><button type="button" id="forgot">পাসওয়ার্ড ভুলে গেছি</button></form>
 <main id="app" hidden>
-<p><span id="who"></span> <button id="out">সাইন আউট</button></p>
-<form id="add"><input type="date" id="date" required><select id="type"><option value="in">আয়</option><option value="out">খরচ</option></select><input type="number" id="amt" min="0.01" step="any" placeholder="টাকা" required><input id="note" placeholder="বিবরণ" maxlength="200"><button>যোগ করুন</button></form>
-<label>বছর <input type="number" id="year"></label>
-<h2 id="total"></h2><div id="months"></div>
-<table id="list"></table>
+<p><span id="who"></span> <button id="logout">সাইন আউট</button></p>
+<header><h1>ব্যবসার হিসাব খাতা</h1><label>বছর <select id="year"></select></label></header>
+<div class="sum"><div>বার্ষিক আয়<b class="in" id="ti"></b></div><div>বার্ষিক খরচ<b class="out" id="te"></b></div><div>লাভ/ক্ষতি<b id="tp"></b></div></div>
+<p id="note">হিসাব লোড হচ্ছে…</p>
+<p id="alert" class="out"></p>
+<h2>এই মাসের বিক্রির লক্ষ্য</h2>
+<form id="tf"><input type="number" id="tv" min="0" placeholder="লক্ষ্য (টাকা)" aria-label="লক্ষ্য"><button>সেভ</button></form><div id="target"></div>
+<h2>মাসিক চার্ট <small><span class="in">■ আয়</span> <span class="out">■ খরচ</span></small></h2>
+<div class="box"><svg id="chart" viewBox="0 0 720 240" role="img" aria-label="মাসিক চার্ট"></svg></div>
+<div class="box"><table id="months"></table></div>
+<h2>খরচ কোন খাতে</h2><div class="box" id="cats"></div>
+<h2>বছরভিত্তিক আয়</h2><div class="box" id="years"></div>
+<h2>আয়-খরচ ও বেতন</h2>
+<form id="ef"><input type="date" name="date" required aria-label="তারিখ"><select name="cat" aria-label="খাত"></select><input type="number" name="amt" min="0.01" step="any" placeholder="টাকা" required><select name="acc" aria-label="কোন হিসাবে"></select><input name="note" placeholder="বিবরণ / কর্মচারীর নাম"><button>সেভ</button></form>
+<input id="q" placeholder="খুঁজুন: তারিখ, খাত, নাম" aria-label="খুঁজুন">
+<div class="box list"><table id="elist"></table></div>
+<div class="box" id="staff"></div>
+<h2>কাস্টমার ও সাপ্লায়ার খাতা</h2>
+<form id="df"><input name="name" placeholder="নাম" required><select name="type" aria-label="ধরন"><option value="in">আমি পাবো</option><option value="out">আমি দেবো</option></select><input type="number" name="amt" min="0.01" step="any" placeholder="টাকা" required><label>দেওয়ার তারিখ <input type="date" name="due"></label><button>যোগ করুন</button></form>
+<div class="box list"><table id="dlist"></table></div>
+<h2>স্টক</h2>
+<form id="sf"><input name="item" placeholder="মালের নাম" required><input type="number" name="qty" step="any" placeholder="পরিমাণ" required><input type="number" name="min" step="any" placeholder="সতর্ক সীমা"><input name="code" placeholder="বারকোড নম্বর"><input type="number" name="buy" step="any" placeholder="কেনা দর"><input type="number" name="sell" step="any" placeholder="বেচা দর"><button>সেভ</button></form>
+<div class="box list"><table id="slist"></table></div>
+<h2>ইনভয়েস / মেমো</h2>
+<form id="if"><input name="cust" placeholder="কাস্টমার" required><input id="scan" placeholder="বারকোড স্ক্যান বা লিখে Enter" aria-label="বারকোড"><select id="pick" aria-label="স্টক থেকে মাল"></select><input type="number" id="pq" step="any" placeholder="পরিমাণ"><button type="button" id="add">তালিকায় নিন</button><textarea name="lines" rows="3" required aria-label="মালের তালিকা" placeholder="প্রতি লাইনে: নাম, পরিমাণ, দর"></textarea><label><input type="checkbox" name="paid" checked> টাকা পেয়েছি</label><input type="number" name="disc" min="0" step="any" placeholder="ছাড় (টাকা)"><input type="number" name="vat" min="0" step="any" placeholder="VAT %"><select name="acc" aria-label="কোন হিসাবে"></select><button>মেমো বানান</button></form>
+<div class="box list"><table id="ilist"></table></div>
+<h2>দোকানের তথ্য (মেমোতে যাবে)</h2>
+<form id="shf"><input name="name" placeholder="দোকানের নাম"><input name="addr" placeholder="ঠিকানা"><input name="phone" placeholder="ফোন"><button>সেভ</button></form><p id="shop"></p>
+<h2>টাকা কোথায় কত</h2><div class="box" id="bal"></div>
+<form id="of"><select name="acc" aria-label="হিসাব"></select><input type="number" name="amt" step="any" placeholder="শুরুর ব্যালেন্স" required><button>সেভ</button></form>
+<h2>কোন মালে কত লাভ</h2><div class="box"><table id="profit"></table></div>
+<h2>রিপোর্ট</h2><p><label>থেকে <input type="date" id="from"></label> <label>পর্যন্ত <input type="date" id="to"></label> <button id="rp">রিপোর্ট নামান</button></p><div class="box" id="report"></div>
+<h2>ব্যাকআপ</h2>
+<p><button id="csv">Excel (CSV) নামান</button> <button id="bk">পুরো ব্যাকআপ নামান</button> <label>ব্যাকআপ ফেরত আনুন <input type="file" id="rs" accept=".json"></label></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script>
-// Firebase console > Project settings থেকে নিজের config বসান
-const config={apiKey:"AIzaSyAekDSDoDwjDLHWyLyfNp_PHvA1ItFFHk8",authDomain:"hisab-khata-7186b.firebaseapp.com",projectId:"hisab-khata-7186b",storageBucket:"hisab-khata-7186b.firebasestorage.app",messagingSenderId:"330349220999",appId:"1:330349220999:web:49756dc2bdc64b7ff09422"};
-firebase.initializeApp(config);
-const auth=firebase.auth(),db=firebase.firestore(),$=id=>document.getElementById(id);
-const money=n=>'৳'+n.toLocaleString('en-IN');
-const fail=e=>$('msg').textContent='হয়নি: '+e.message;
-let ref,stop,rows=[];
-$('year').value=new Date().getFullYear();
-$('date').valueAsDate=new Date();
-$('auth').onsubmit=e=>{e.preventDefault();$('msg').textContent='';
-const fn=e.submitter.value==='up'?'createUserWithEmailAndPassword':'signInWithEmailAndPassword';
-auth[fn]($('email').value,$('pass').value).catch(fail)};
+const $=id=>document.getElementById(id),M=['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+const money=n=>(n<0?'−':'')+'৳'+Math.abs(n).toLocaleString('en-IN');
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const CATS={in:['বিক্রি','সার্ভিস','অন্যান্য আয়'],out:['মাল কেনা','বেতন','অগ্রিম বেতন','ভাড়া','বিদ্যুৎ/বিল','যাতায়াত','অন্যান্য খরচ']};
+const blank=()=>({e:[],d:[],s:[],i:[],target:0,shop:{},open:{}});
+const fix=o=>Object.assign(blank(),o);
+let db=blank(),doc=null,edit=null,queue=Promise.resolve(),ready=false;
+function save(){if(doc)doc.set({json:JSON.stringify(db)}).then(()=>$('note').textContent='অনলাইনে সেভ হয়েছে।').catch(e=>$('note').textContent='সেভ হয়নি: '+e.message);draw()}
+function connect(){const config={apiKey:"AIzaSyAekDSDoDwjDLHWyLyfNp_PHvA1ItFFHk8",authDomain:"hisab-khata-7186b.firebaseapp.com",projectId:"hisab-khata-7186b",appId:"1:330349220999:web:49756dc2bdc64b7ff09422"};
+firebase.initializeApp(config);const auth=firebase.auth(),store=firebase.firestore(),fail=e=>$('msg').textContent='হয়নি: '+e.message;
+let user=null,stop=null;
+$('auth').onsubmit=ev=>{ev.preventDefault();$('msg').textContent='';auth[ev.submitter.value==='up'?'createUserWithEmailAndPassword':'signInWithEmailAndPassword']($('email').value,$('pass').value).catch(fail)};
 $('forgot').onclick=()=>auth.sendPasswordResetEmail($('email').value).then(()=>$('msg').textContent='ইমেইল দেখুন।').catch(fail);
-$('out').onclick=()=>auth.signOut();
-auth.onAuthStateChanged(u=>{
-if(stop)stop();rows=[];draw();
-$('auth').hidden=!!u;$('app').hidden=!u;$('auth').reset();
-if(!u)return;
-$('who').textContent=u.email;
-ref=db.collection('users').doc(u.uid).collection('entries');
-stop=ref.orderBy('date','desc').onSnapshot(s=>{rows=s.docs.map(d=>({id:d.id,...d.data()}));draw()},fail)});
-$('add').onsubmit=e=>{e.preventDefault();
-ref.add({date:$('date').value,type:$('type').value,amt:+$('amt').value,note:$('note').value}).catch(fail);
-$('amt').value=$('note').value=''};
-function draw(){
-const list=rows.filter(r=>r.date.startsWith($('year').value));
-const m=Array.from({length:12},()=>({in:0,out:0}));
-list.forEach(r=>m[+r.date.slice(5,7)-1][r.type]+=r.amt);
-const sum=t=>m.reduce((a,x)=>a+x[t],0),max=Math.max(1,...m.flatMap(x=>[x.in,x.out]));
-$('total').textContent=`আয় ${money(sum('in'))}, খরচ ${money(sum('out'))}, লাভ/ক্ষতি ${money(sum('in')-sum('out'))}`;
-$('months').innerHTML=m.map((x,i)=>`<div>মাস ${i+1}: ${money(x.in)} / ${money(x.out)}<br><i class="bar" style="width:${x.in/max*100}%"></i><br><i class="bar out" style="width:${x.out/max*100}%"></i></div>`).join('');
-$('list').replaceChildren(...list.map(r=>{const tr=document.createElement('tr');
-[r.date,r.type==='in'?'আয়':'খরচ',money(r.amt),r.note].forEach(t=>tr.insertCell().textContent=t);
-const b=document.createElement('button');b.textContent='মুছুন';
-b.onclick=()=>confirm('মুছে ফেলবেন?')&&ref.doc(r.id).delete().catch(fail);
-tr.insertCell().append(b);return tr}))}
-$('year').oninput=draw;
-auth.languageCode='bn';
+$('logout').onclick=()=>auth.signOut();
+auth.onAuthStateChanged(u=>{if(user&&(!u||u.uid!==user))return location.reload();
+$('auth').hidden=!!u;$('app').hidden=!u;if(!u||stop)return;user=u.uid;$('who').textContent=u.email;
+const base=store.collection('users').doc(u.uid),ref=base.collection('data').doc('hisab');let busy=false;
+stop=ref.onSnapshot({includeMetadataChanges:true},async snap=>{
+if(!snap.exists){if(snap.metadata.fromCache||busy)return;busy=true;
+try{const old=await base.collection('entries').get();db=blank();old.forEach(d=>db.e.push(d.data()));doc=ref;ready=true;enable();save()}catch(e){fail(e)}return}
+db=fix(JSON.parse(snap.data().json));doc=ref;ready=true;enable();draw()},fail)})}
+const enable=()=>document.querySelectorAll('button,#rs').forEach(b=>b.disabled=false);
+const sum=a=>a.reduce((t,e)=>t+e.amt,0);
+const bar=(k,v,max,c)=>`<div class="hb"><span>${esc(k)}</span><span><i class="${c}" style="width:${Math.min(100,v/max*100)}%"></i></span><span>${money(v)}</span></div>`;
+const bars=(o,c)=>Object.entries(o).map(([k,v])=>bar(k,v,Math.max(...Object.values(o)),c)).join('')||'<small>এখনো কোনো হিসাব নেই।</small>';
+const group=(a,f)=>a.reduce((o,e)=>(o[f(e)]=(o[f(e)]||0)+e.amt,o),{});
+const btn=(a,i,l)=>`<button data-a="${a}" data-i="${i}">${l}</button>`;
+const row=c=>'<tr>'+c.map(x=>`<td>${x}</td>`).join('')+'</tr>';
+function draw(){const Y=$('year').value,all=db.e.filter(e=>e.date.startsWith(Y)),inc=all.filter(e=>e.type==='in'),exp=all.filter(e=>e.type==='out');
+const d=M.map((_,i)=>[inc,exp].map(a=>sum(a.filter(e=>+e.date.slice(5,7)===i+1)))),max=Math.max(1,...d.flat()),p=sum(inc)-sum(exp);
+$('ti').textContent=money(sum(inc));$('te').textContent=money(sum(exp));$('tp').textContent=money(p);$('tp').className=p<0?'out':'in';
+$('chart').innerHTML=d.map((m,i)=>m.map((v,k)=>`<rect x="${i*60+10+k*21}" y="${215-v/max*195}" width="19" height="${v/max*195}" fill="var(--${k?'out':'in'})"/>`).join('')+`<text x="${i*60+30}" y="234" text-anchor="middle">${M[i]}</text>`).join('')+`<text x="0" y="12">${money(max)}</text>`;
+$('months').innerHTML=row(['মাস','আয়','খরচ','লাভ/ক্ষতি'])+d.map(([a,b],i)=>row([M[i],money(a),money(b),money(a-b)])).join('');
+$('cats').innerHTML=bars(group(exp,e=>e.cat),'');
+$('years').innerHTML=bars(group(db.e.filter(e=>e.type==='in').sort((a,b)=>a.date.localeCompare(b.date)),e=>e.date.slice(0,4)),'r');
+$('staff').innerHTML='<b>কর্মচারী (বেতন ও অগ্রিম)</b>'+bars(group(exp.filter(e=>e.cat.includes('বেতন')),e=>e.note||'নাম নেই'),'');
+const sale=sum(db.e.filter(e=>e.cat==='বিক্রি'&&e.date.startsWith(today().slice(0,7))));
+$('target').innerHTML=db.target?bar(Math.round(sale/db.target*100)+'% পূরণ',sale,db.target,'r'):'';
+const q=$('q').value.toLowerCase();
+$('elist').innerHTML=db.e.map((e,i)=>[e,i]).filter(([e])=>e.date.startsWith(Y)&&(e.date+e.cat+e.note).toLowerCase().includes(q)).sort((a,b)=>b[0].date.localeCompare(a[0].date)).map(([e,i])=>row([esc(e.date),esc(e.cat+' '+e.note),`<span class="${e.type==='in'?'in':'out'}">${money(e.amt)}</span>`,btn('edit',i,'এডিট')+btn('e',i,'মুছুন')])).join('');
+$('dlist').innerHTML=db.d.map((r,i)=>row([esc(r.name),r.type==='in'?'পাবো':'দেবো',money(r.amt),esc(r.due),btn('pay',i,'পরিশোধ')+btn('d',i,'মুছুন')])).join('');
+$('slist').innerHTML=db.s.map((s,i)=>row([esc(s.item),esc(s.qty),+s.qty<=+s.min?'<span class="out">কম আছে</span>':'',btn('s',i,'মুছুন')])).join('');
+$('ilist').innerHTML=db.i.map((v,i)=>row([v.no,esc(v.cust),esc(v.date),money(v.total),btn('inv',i,'নামান')+(v.id?btn('cancel',i,'বাতিল'):'')])).join('');
+const bal=a=>(db.open[a]||0)+db.e.filter(e=>(e.acc||ACC[0])===a).reduce((t,e)=>t+(e.type==='in'?e.amt:-e.amt),0);
+$('bal').innerHTML=ACC.map(a=>`<div>${a}: <b>${money(bal(a))}</b></div>`).join('');
+$('shop').textContent=Object.values(db.shop).filter(Boolean).join(', ');
+const P={};db.i.forEach(v=>v.L.forEach(l=>{if(l[3]!=null)P[l[0]]=(P[l[0]]||0)+(l[2]-l[3])*l[1]}));
+$('profit').innerHTML=row(['মাল','বিক্রিতে লাভ'])+Object.entries(P).map(([k,v])=>row([esc(k),money(v)])).join('')+row(['মেমোতে মোট ছাড় (বাদ যাবে)',money(db.i.reduce((t,v)=>t+(v.disc||0),0))]);
+const keep=$('pick').value;$('pick').innerHTML=db.s.map(s=>`<option>${esc(s.item)}</option>`).join('');if(keep)$('pick').value=keep;
+$('report').innerHTML=report();
+const low=db.s.filter(s=>+s.qty<=+s.min).map(s=>s.item),late=db.d.filter(r=>r.due&&r.due<=today()).map(r=>r.name);
+$('alert').textContent=[low.length?'স্টক কম: '+low.join(', '):'',late.length?'টাকার তারিখ হয়ে গেছে: '+late.join(', '):''].filter(Boolean).join(' | ')}
+const ACC=['হাতে নগদ','ব্যাংক','বিকাশ','নগদ অ্যাপ'];
+const entry=(type,cat,amt,note,acc,memo)=>db.e.push({date:today(),type,cat,amt,note,acc,memo});
+const form=(id,fn)=>$(id).onsubmit=ev=>{ev.preventDefault();const f=ev.target;if(fn(Object.fromEntries(new FormData(f)),f)!==false){f.reset();f.date&&(f.date.value=today());save()}};
+form('ef',v=>{const [type,cat]=v.cat.split('|'),o={date:v.date,type,cat,amt:+v.amt,note:v.note,acc:v.acc,memo:edit?.memo};const i=db.e.indexOf(edit);i<0?db.e.push(o):db.e[i]=o;edit=null;year(v.date.slice(0,4))});
+form('df',v=>{db.d.push({...v,amt:+v.amt})});
+form('sf',v=>{const i=db.s.findIndex(s=>s.item===v.item.trim()),o={...v,item:v.item.trim()};i<0?db.s.push(o):db.s[i]=o});
+form('tf',v=>{db.target=+v[Object.keys(v)[0]]||+$('tv').value||0});
+form('if',v=>{const L=v.lines.split('\n').filter(l=>l.trim()).map(l=>l.split(/[,،]/).map(x=>x.trim()));
+if(L.some(l=>l.length!==3||!(+l[1]>0)||!(+l[2]>0))){alertMsg('প্রতি লাইনে ইংরেজি সংখ্যায় লিখুন: নাম, পরিমাণ, দর');return false}
+const sub=L.reduce((t,l)=>t+l[1]*l[2],0),disc=+v.disc||0,vat=+v.vat||0;
+if(disc>=sub){alertMsg('ছাড় মোট দামের কম হতে হবে।');return false}
+const total=+((sub-disc)*(1+vat/100)).toFixed(2),no=Math.max(0,...db.i.map(x=>x.no))+1,id=Date.now();
+L.forEach(l=>{const s=db.s.find(s=>s.item===l[0]);l[3]=s&&s.buy?+s.buy:null});db.i.push({no,id,date:today(),cust:v.cust,L,total,disc,vat});
+L.forEach(l=>{const s=db.s.find(s=>s.item===l[0]);if(s)s.qty=+s.qty-l[1]});
+v.paid?entry('in','বিক্রি',total,'মেমো '+no+' '+v.cust,v.acc,id):db.d.push({name:v.cust,type:'in',amt:total,due:'',memo:id})});
+form('shf',v=>{db.shop=v});
+form('of',v=>{db.open[v.acc]=+v.amt});
+const alertMsg=t=>$('alert').textContent=t;
+function file(filename,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.html')?'text/html':'text/plain'}));a.download=filename;a.click()}
+$('csv').onclick=()=>file('hisab.csv','\ufeff'+[['তারিখ','ধরন','খাত','টাকা','বিবরণ'],...db.e.map(e=>[e.date,e.type==='in'?'আয়':'খরচ',e.cat,e.amt,e.note])].map(r=>r.map(c=>'"'+String(c).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n'));
+$('bk').onclick=()=>file('hisab-backup.json',JSON.stringify(db));
+$('rs').onchange=async ev=>{try{const o=JSON.parse(await ev.target.files[0].text());if(!Array.isArray(o.e))throw 0;db=fix(o);save()}catch(x){alertMsg('এটা সঠিক ব্যাকআপ ফাইল নয়।')}};
+document.onclick=ev=>{const b=ev.target.closest('[data-a]');if(!b||!ready)return;const {a,i}=b.dataset,f=$('ef');
+if(a==='inv'){const v=db.i[i];file('memo-'+v.no+'.html',`<meta charset="utf-8"><h1>${esc(db.shop.name)}</h1><p>${esc(db.shop.addr)} ${esc(db.shop.phone)}</p><h2>ক্যাশ মেমো #${v.no}</h2><p>${esc(v.cust)}, ${esc(v.date)}</p><table border="1" cellpadding="8"><tr><th>মাল</th><th>পরিমাণ</th><th>দর</th></tr>${v.L.map(l=>row(l.slice(0,3).map(esc))).join('')}</table><p>ছাড় ${money(v.disc||0)}, VAT ${+v.vat||0}%</p><h3>মোট ${money(v.total)}</h3>`);return}
+if(a==='cancel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='নিশ্চিত?';return}
+const v=db.i[i];db.e=db.e.filter(e=>e.memo!==v.id);db.d=db.d.filter(x=>x.memo!==v.id);v.L.forEach(l=>{const s=db.s.find(s=>s.item===l[0]);if(s)s.qty=+s.qty+ +l[1]});db.i.splice(i,1);save();return}
+if(a==='edit'){edit=db.e[i];f.date.value=edit.date;f.cat.value=edit.type+'|'+edit.cat;f.amt.value=edit.amt;f.note.value=edit.note;f.acc.value=edit.acc||ACC[0];f.scrollIntoView();return}
+if(a==='pay'){const r=db.d[i];if(b.previousElementSibling?.tagName!=='INPUT'){const n=document.createElement('input');n.type='number';n.value=r.amt;n.setAttribute('aria-label','কত টাকা');const c=document.createElement('select');c.innerHTML=$('of').acc.innerHTML;b.before(c,n);b.textContent='নিশ্চিত';return}
+const n=Math.min(+b.previousElementSibling.value,r.amt);if(!(n>0))return;r.amt=+(r.amt-n).toFixed(2);entry(r.type,r.type==='in'?'অন্যান্য আয়':'অন্যান্য খরচ',n,'বাকি পরিশোধ: '+r.name,b.parentElement.querySelector('select').value,r.memo);if(!r.amt)db.d.splice(i,1);save();return}
+if(!b.dataset.sure){b.dataset.sure=1;b.textContent='নিশ্চিত?';return}
+db[a].splice(i,1);save()};
+function year(v){const s=$('year');if(![...s.options].some(o=>o.value===v))s.add(new Option(v,v));s.value=v}
+function report(){const R=db.e.filter(e=>e.date>=$('from').value&&e.date<=$('to').value),I=R.filter(e=>e.type==='in'),O=R.filter(e=>e.type==='out');
+return `<p>${esc($('from').value)} থেকে ${esc($('to').value)}: আয় ${money(sum(I))}, খরচ ${money(sum(O))}, <b>লাভ/ক্ষতি ${money(sum(I)-sum(O))}</b></p>`+bars(group(O,e=>e.cat),'')}
+$('rp').onclick=()=>file('report.html','<meta charset="utf-8"><h1>'+esc(db.shop.name)+'</h1>'+report());
+$('from').value=today().slice(0,8)+'01';$('to').value=today();$('from').onchange=$('to').onchange=draw;
+$('add').onclick=()=>{const s=db.s.find(s=>s.item===$('pick').value),q=+$('pq').value;if(!s||!(q>0)||!s.sell)return alertMsg('মাল, পরিমাণ ও স্টকে বেচা দর দিন।');$('if').lines.value+=`${s.item}, ${q}, ${s.sell}\n`;$('pq').value=''};
+$('scan').onkeydown=ev=>{if(ev.key!=='Enter')return;ev.preventDefault();const c=ev.target.value.trim(),m=c&&db.s.find(s=>s.code===c);if(!m||!m.sell)return alertMsg('এই কোডের মাল বা বেচা দর পাওয়া যায়নি।');$('if').lines.value+=`${m.item}, 1, ${m.sell}\n`;ev.target.value=''};
+const T=['ড্যাশবোর্ড','এন্ট্রি','বাকি','স্টক','মেমো','রিপোর্ট'],of=[0,0,0,0,1,2,3,4,4,0,5,5,5];
+const nav=document.createElement('nav');nav.innerHTML=T.map((t,i)=>`<button type="button">${t}</button>`).join('');$('alert').after(nav);
+let n=-1;const parts=[];for(let el=nav.nextElementSibling;el;el=el.nextElementSibling){if(el.tagName==='H2')n++;parts.push([el,of[n]])}
+const tab=i=>{parts.forEach(([el,t])=>el.hidden=t!==i);[...nav.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i))};
+[...nav.children].forEach((b,i)=>b.onclick=()=>tab(i));tab(0);
+['ef','if','of'].forEach(i=>$(i).acc.innerHTML=ACC.map(a=>`<option>${a}</option>`).join(''));
+const now=+today().slice(0,4);[...new Set([now-1,now,now+1,...db.e.map(e=>+e.date.slice(0,4))])].sort().forEach(i=>$('year').add(new Option(i,i)));$('year').value=now;
+$('ef').cat.innerHTML=Object.entries(CATS).map(([t,l])=>`<optgroup label="${t==='in'?'আয়':'খরচ'}">${l.map(c=>`<option value="${t}|${c}">${c}</option>`).join('')}</optgroup>`).join('');
+$('ef').date.value=today();$('tv').value=db.target||'';$('year').onchange=$('q').oninput=draw;
+document.querySelectorAll('main button,#rs').forEach(b=>b.disabled=true);$('logout').disabled=false;draw();connect();
 </script>
 </body>
 </html>
