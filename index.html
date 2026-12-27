@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ব্যবসার হিসাব খাতা</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 sans-serif;max-width:720px;margin:auto;padding:16px}
+input,select,button{font:inherit;padding:7px;margin:3px}
+table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #8886;padding:6px}
+.bar{display:inline-block;height:10px;background:#0f7b6c}.bar.out{background:#c2415b}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>ব্যবসার হিসাব খাতা</h1>
+<p id="msg" role="status"></p>
+<form id="auth" hidden>
+<input type="email" id="email" placeholder="ইমেইল" required autocomplete="email">
+<input type="password" id="pass" placeholder="পাসওয়ার্ড (অন্তত ৬ অক্ষর)" required minlength="6">
+<button value="in">সাইন ইন</button><button value="up">নতুন অ্যাকাউন্ট</button>
+<button type="button" id="reset">পাসওয়ার্ড ভুলে গেছি</button>
+</form>
+<main id="app" hidden>
+<p><span id="who"></span> <button id="out">সাইন আউট</button></p>
+<form id="add"><input type="date" id="date" required><select id="type"><option value="in">আয়</option><option value="out">খরচ</option></select><input type="number" id="amt" min="0.01" step="any" placeholder="টাকা" required><input id="note" placeholder="বিবরণ" maxlength="200"><button>যোগ করুন</button></form>
+<label>বছর <input type="number" id="year"></label>
+<h2 id="total"></h2><div id="months"></div>
+<table id="list"></table>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// Firebase console > Project settings থেকে নিজের config বসান
+const config={apiKey:"AIzaSyAekDSDoDwjDLHWyLyfNp_PHvA1ItFFHk8",authDomain:"hisab-khata-7186b.firebaseapp.com",projectId:"hisab-khata-7186b",storageBucket:"hisab-khata-7186b.firebasestorage.app",messagingSenderId:"330349220999",appId:"1:330349220999:web:49756dc2bdc64b7ff09422"};
+firebase.initializeApp(config);
+const auth=firebase.auth(),db=firebase.firestore(),$=id=>document.getElementById(id);
+const money=n=>'৳'+n.toLocaleString('en-IN');
+const fail=e=>$('msg').textContent='হয়নি: '+e.message;
+let ref,stop,rows=[];
+$('year').value=new Date().getFullYear();
+$('date').valueAsDate=new Date();
+$('auth').onsubmit=e=>{e.preventDefault();$('msg').textContent='';
+const fn=e.submitter.value==='up'?'createUserWithEmailAndPassword':'signInWithEmailAndPassword';
+auth[fn]($('email').value,$('pass').value).catch(fail)};
+$('reset').onclick=()=>auth.sendPasswordResetEmail($('email').value).then(()=>$('msg').textContent='ইমেইল দেখুন।').catch(fail);
+$('out').onclick=()=>auth.signOut();
+auth.onAuthStateChanged(u=>{
+if(stop)stop();rows=[];draw();
+$('auth').hidden=!!u;$('app').hidden=!u;$('auth').reset();
+if(!u)return;
+$('who').textContent=u.email;
+ref=db.collection('users').doc(u.uid).collection('entries');
+stop=ref.orderBy('date','desc').onSnapshot(s=>{rows=s.docs.map(d=>({id:d.id,...d.data()}));draw()},fail)});
+$('add').onsubmit=e=>{e.preventDefault();
+ref.add({date:$('date').value,type:$('type').value,amt:+$('amt').value,note:$('note').value}).catch(fail);
+$('amt').value=$('note').value=''};
+function draw(){
+const list=rows.filter(r=>r.date.startsWith($('year').value));
+const m=Array.from({length:12},()=>({in:0,out:0}));
+list.forEach(r=>m[+r.date.slice(5,7)-1][r.type]+=r.amt);
+const sum=t=>m.reduce((a,x)=>a+x[t],0),max=Math.max(1,...m.flatMap(x=>[x.in,x.out]));
+$('total').textContent=`আয় ${money(sum('in'))}, খরচ ${money(sum('out'))}, লাভ/ক্ষতি ${money(sum('in')-sum('out'))}`;
+$('months').innerHTML=m.map((x,i)=>`<div>মাস ${i+1}: ${money(x.in)} / ${money(x.out)}<br><i class="bar" style="width:${x.in/max*100}%"></i><br><i class="bar out" style="width:${x.out/max*100}%"></i></div>`).join('');
+$('list').replaceChildren(...list.map(r=>{const tr=document.createElement('tr');
+[r.date,r.type==='in'?'আয়':'খরচ',money(r.amt),r.note].forEach(t=>tr.insertCell().textContent=t);
+const b=document.createElement('button');b.textContent='মুছুন';
+b.onclick=()=>confirm('মুছে ফেলবেন?')&&ref.doc(r.id).delete().catch(fail);
+tr.insertCell().append(b);return tr}))}
+$('year').oninput=draw;
+auth.languageCode='bn';
+</script>
+</body>
+</html>
