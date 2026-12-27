@@ -20,7 +20,7 @@ table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #8886;paddi
 <input type="email" id="email" placeholder="ইমেইল" required autocomplete="email">
 <input type="password" id="pass" placeholder="পাসওয়ার্ড (অন্তত ৬ অক্ষর)" required minlength="6">
 <button value="in">সাইন ইন</button><button value="up">নতুন অ্যাকাউন্ট</button>
-<button type="button" id="reset">পাসওয়ার্ড ভুলে গেছি</button>
+<button type="button" id="forgot">পাসওয়ার্ড ভুলে গেছি</button>
 </form>
 <main id="app" hidden>
 <p><span id="who"></span> <button id="out">সাইন আউট</button></p>
@@ -45,7 +45,7 @@ $('date').valueAsDate=new Date();
 $('auth').onsubmit=e=>{e.preventDefault();$('msg').textContent='';
 const fn=e.submitter.value==='up'?'createUserWithEmailAndPassword':'signInWithEmailAndPassword';
 auth[fn]($('email').value,$('pass').value).catch(fail)};
-$('reset').onclick=()=>auth.sendPasswordResetEmail($('email').value).then(()=>$('msg').textContent='ইমেইল দেখুন।').catch(fail);
+$('forgot').onclick=()=>auth.sendPasswordResetEmail($('email').value).then(()=>$('msg').textContent='ইমেইল দেখুন।').catch(fail);
 $('out').onclick=()=>auth.signOut();
 auth.onAuthStateChanged(u=>{
 if(stop)stop();rows=[];draw();
