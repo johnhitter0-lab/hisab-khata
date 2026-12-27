@@ -35,9 +35,11 @@ button{font:inherit;cursor:pointer;background:var(--ink);color:var(--bg);border:
 .hb i{display:block;height:14px;background:var(--out)}.hb i.r{background:var(--in)}
 textarea{font:inherit;flex:1 1 100%;background:var(--card);color:var(--ink)}button:disabled{opacity:.5}
 [hidden]{display:none!important}nav{display:flex;flex-wrap:wrap;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0}nav button{background:var(--card);color:var(--ink);border:1px solid var(--line)}nav [aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+body{padding-bottom:70px}
 </style>
 </head>
 <body>
+<a href="https://wa.me/8801307318789" target="_blank" rel="noopener" style="position:fixed;right:14px;bottom:14px;z-index:20;background:#128c4a;color:#fff;padding:10px 16px;border-radius:24px;text-decoration:none;font-weight:700">সাহায্য: WhatsApp</a>
 <p id="msg" role="status" style="text-align:center"></p>
 <form id="auth" hidden><input type="email" id="email" placeholder="ইমেইল" required><input type="password" id="pass" placeholder="পাসওয়ার্ড (অন্তত ৬ অক্ষর)" required minlength="6"><button value="in">সাইন ইন</button><button value="up">নতুন অ্যাকাউন্ট</button><button type="button" id="forgot">পাসওয়ার্ড ভুলে গেছি</button></form>
 <main id="app" hidden>
